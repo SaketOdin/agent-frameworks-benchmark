@@ -1,0 +1,32 @@
+# Optional: score this repo's HTTP API with llm-eval-platform (`evalp`), a separate private
+# project. Nothing in this repo or its CI depends on it.
+#
+#   pip install -e ".[api,<framework extra>]"
+#   AFB_API_MODE=live uvicorn afb_bench.api:app --port 8100     # live = billed Claude calls
+#   evalp run evals/triage_http.toml                            # from an env with evalp installed
+#
+# The target URL names one implementation; change `raw` to langgraph, langchain, crewai,
+# google_adk or ms_agent_framework (the API must run in that framework's environment).
+# With the default AFB_API_MODE=scripted the API replays golden scripts: a wiring check only.
+name = "afb-triage-http"
+description = "agent-frameworks-benchmark /v1/triage/{impl}: triage digest vs expected outcome"
+dataset = "triage_cases.jsonl"
+split = "test"
+primary_metric = "contains"
+concurrency = 2
+
+[target]
+type = "http"
+url = "http://localhost:8100/v1/triage/raw"
+payload = { case_id = "{{input.case_id}}", ticket = "{{input.ticket}}", approvals = "{{input.approvals}}" }
+text_path = "text"
+model_label = "afb-raw"
+
+[judge]
+type = "fake"
+
+[[graders]]
+type = "contains"
+
+[gate]
+metrics = ["contains"]

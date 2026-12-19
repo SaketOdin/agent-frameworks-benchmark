@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Every job is offline: scripted fake models, no API key, no secrets.
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -e ".[dev,api]"
+      - name: Lint (whole repo)
+        run: ruff check .
+      - name: Type check (core + runner)
+        run: mypy afb_core afb_bench
+      - name: Core tests (task, gateway, scorer, runner, API)
+        run: pytest -q tests/core
+      - name: Lines of code per implementation
+        run: python scripts/count_loc.py
+
+  # One isolated environment per framework (docs/adr/0002-dependency-isolation.md).
+  framework:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { impl: raw, extra: raw, module: raw_sdk, tests: test_raw.py }
+          - { impl: langgraph, extra: langgraph, module: langgraph_impl, tests: test_langgraph.py }
+          - { impl: langchain, extra: langchain, module: langchain_impl, tests: test_langchain.py }
+          - { impl: crewai, extra: crewai, module: crewai_impl, tests: test_crewai.py }
+          - { impl: google_adk, extra: google_adk, module: google_adk_impl, tests: test_google_adk.py }
+          - { impl: ms_agent_framework, extra: ms_agent_framework, module: ms_agent_framework_impl, tests: test_ms_agent_framework.py }
+    name: framework (${{ matrix.impl }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -e ".[dev,${{ matrix.extra }}]"
+      - run: pip freeze > installed-${{ matrix.impl }}.txt
+      - name: Type check the adapter
+        run: mypy afb_impls/${{ matrix.module }}.py
+      - name: Offline tests (scripted model + real connector over a mocked HTTP API)
+        run: pytest -q tests/core tests/impls/${{ matrix.tests }}
+      - name: Offline benchmark smoke run
+        run: bench run --impl ${{ matrix.impl }} --out results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: offline-${{ matrix.impl }}
+          path: |
+            results/
+            installed-${{ matrix.impl }}.txt
