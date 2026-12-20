@@ -285,6 +285,19 @@ Built with AI assistance (Claude). Every framework integration was checked again
 installed package source, and the facts above come from that source and the offline tests.
 No live results have been produced yet.
 
+## Run in a dev container
+
+Needs Docker Desktop and VS Code with the **Dev Containers** extension (or the `devcontainer` CLI).
+Open the repo and choose **Reopen in Container**. It installs the dependencies, so the commands below work as-is:
+
+```bash
+pytest -q
+```
+
+Ports forwarded to your machine: 8100. The same setup is built and tested in CI (`.github/workflows/devcontainer.yml`).
+
+Installs the core + raw Claude SDK version. Frameworks pin conflicting packages, so try one at a time in its own venv: `python -m venv .venv-langgraph && .venv-langgraph/bin/pip install -e ".[dev,langgraph]"`.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
