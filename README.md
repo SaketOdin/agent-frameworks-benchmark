@@ -279,9 +279,9 @@ evals/        llm-eval-platform suite + dataset
 docs/         ARCHITECTURE.md, ADRs, INTERVIEW_GUIDE.md
 ```
 
-## Built with AI assistance
+## How this was built
 
-Built with AI assistance (Claude). Every framework integration was checked against the
+Designed and directed by Saket Gupta; code largely written with Claude (AI pair-programmer). Every framework integration was checked against the
 installed package source, and the facts above come from that source and the offline tests.
 No live results have been produced yet.
 
